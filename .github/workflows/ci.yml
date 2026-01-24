@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+# Prevent wasting CI minutes when pushing multiple times quickly
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build & Test (Java 21, Gradle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Validate Gradle wrapper
+        uses: gradle/wrapper-validation-action@v2
+
+      - name: Ensure gradlew is executable
+        run: chmod +x ./gradlew
+
+      # Good signal: verify Gradle can see your multi-module structure
+      - name: Show Gradle projects
+        run: ./gradlew projects
+
+      - name: Build + Unit Tests
+        run: ./gradlew clean build
+
+      # Optional: upload test reports when something fails
+      - name: Upload test reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            **/build/reports/tests/test
+            **/build/test-results/test
+
+  compose-smoke:
+    name: Docker Compose smoke (Kafka/Postgres/Obs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    needs: build-test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Smoke test infra only (fast, stable): compose config + bring up + health
+      - name: Docker Compose config validation
+        run: docker compose -f docker/docker-compose.yml config
+
+      - name: Start infrastructure
+        run: docker compose -f docker/docker-compose.yml up -d
+
+      - name: Wait for containers to be healthy
+        run: |
+          set -e
+          docker compose -f docker/docker-compose.yml ps
+          # Wait up to ~60s for Kafka to become healthy and init to complete
+          for i in {1..30}; do
+            STATUS="$(docker inspect -f '{{.State.Health.Status}}' kelp-kafka 2>/dev/null || echo unknown)"
+            echo "kelp-kafka health: ${STATUS}"
+            if [ "${STATUS}" = "healthy" ]; then
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Verify Kafka topics exist
+        run: |
+          set -e
+          docker exec -t kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | sort
+          docker exec -t kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep -q '^payments\.events$'
+          docker exec -t kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep -q '^payments\.events\.dlq$'
+
+      - name: Dump logs on failure
+        if: failure()
+        run: docker compose -f docker/docker-compose.yml logs --no-color
+
+      - name: Shutdown
+        if: always()
+        run: docker compose -f docker/docker-compose.yml down -v
