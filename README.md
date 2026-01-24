@@ -10,7 +10,7 @@ and **operational visibility** rather than feature completeness.
 
 ---
 
-## 🎯 Goals
+## Goals
 
 This repository demonstrates how to design and operate a **Kafka-centric event system** suitable for:
 - Financial systems
@@ -26,7 +26,7 @@ Key design principles:
 
 ---
 
-## 🧱 Architecture Overview
+## Architecture Overview
 
 ```
 payment-service  -->  Kafka  -->  ledger-service
@@ -41,7 +41,7 @@ Supporting infrastructure:
 
 ---
 
-## 📦 Services
+## Services
 
 ### payment-service
 - Produces domain events such as:
@@ -59,7 +59,7 @@ Supporting infrastructure:
 
 ---
 
-## 📜 Event Design
+## Event Design
 
 All Kafka messages follow a **versioned event envelope**.
 
@@ -76,7 +76,7 @@ Required fields:
 
 ---
 
-## 🧵 Kafka Topic Design
+## Kafka Topic Design
 
 Topics:
 - `payments.events`
@@ -94,7 +94,7 @@ See ADR:
 
 ---
 
-## 🚀 Local Development
+## Local Development
 
 ### Prerequisites
 - Docker + Docker Compose
@@ -118,7 +118,7 @@ make logs
 
 ---
 
-## 📊 Observability
+## Observability
 
 - Prometheus: http://localhost:9090
 - Grafana: http://localhost:3000 (admin / admin)
@@ -128,7 +128,7 @@ Dashboards are committed to the repository.
 
 ---
 
-## 🧠 Architectural Decisions
+## Architectural Decisions
 
 This project uses **Architecture Decision Records (ADR)** to document key design choices.
 
@@ -137,13 +137,13 @@ This project uses **Architecture Decision Records (ADR)** to document key design
 
 ---
 
-## ⚠️ Scope
+## Scope
 
 This project is architecture-focused and intended as a reference / portfolio system.
 It is not a production-ready payment processor.
 
 ---
 
-## 📄 License
+## License
 
 MIT
