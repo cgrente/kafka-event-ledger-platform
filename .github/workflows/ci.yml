@@ -88,10 +88,30 @@ jobs:
 
       - name: Verify Kafka topics exist
         run: |
-          set -e
-          docker exec -t kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | sort
-          docker exec -t kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep -q '^payments\.events$'
-          docker exec -t kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list | grep -q '^payments\.events\.dlq$'
+          set -euo pipefail
+
+          echo "Waiting for Kafka topics to be created..."
+
+          for i in {1..12}; do
+            TOPICS="$(docker exec kelp-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list || true)"
+            # Defensive: remove possible CRLF characters
+            TOPICS="$(echo "$TOPICS" | tr -d '\r')"
+
+            echo "---- topics (attempt $i) ----"
+            echo "$TOPICS" | sort
+            echo "----------------------------"
+
+            if echo "$TOPICS" | grep -Fxq "payments.events" && echo "$TOPICS" | grep -Fxq "payments.events.dlq"; then
+              echo "Kafka topics verified"
+              exit 0
+            fi
+
+            echo "⏳ Topics not ready yet, retrying..."
+            sleep 5
+          done
+
+          echo "Kafka topics were not found after waiting"
+          exit 1
 
       - name: Dump logs on failure
         if: failure()
