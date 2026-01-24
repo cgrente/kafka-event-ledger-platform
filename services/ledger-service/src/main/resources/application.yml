@@ -1,0 +1,47 @@
+spring:
+  application:
+    # Logical service name
+    # Used by:
+    #  - Actuator / metrics
+    #  - Logging
+    #  - Tracing (Jaeger / OpenTelemetry)
+    name: ledger-service
+
+  autoconfigure:
+    exclude:
+      # Disable automatic JDBC/DataSource configuration.
+      #
+      # WHY:
+      #  - This service is currently event-driven (Kafka → Ledger)
+      #  - No relational database is required at startup
+      #  - Prevents Spring Boot from failing fast due to missing DB config
+      #
+      # WHEN TO REMOVE:
+      #  - When you introduce a real persistence layer (Postgres, etc.)
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Explicitly expose only the endpoints needed for operations.
+        #
+        # health       → liveness/readiness checks
+        # info         → build and app metadata
+        # prometheus   → metrics scraping by Prometheus
+        #
+        # Avoids exposing sensitive endpoints in production.
+        include: health, info, prometheus
+
+server:
+  # HTTP port for this service.
+  #
+  # IMPORTANT:
+  #  - Must be unique per service when running locally
+  #  - Prometheus config must match this port
+  #  - Docker / K8s service mappings depend on it
+  #
+  # Suggested local convention:
+  #  - ledger-service   → 8081
+  #  - payment-service  → 8082
+  port: 8081

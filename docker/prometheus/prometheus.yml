@@ -1,0 +1,30 @@
+# Prometheus global configuration
+# Controls how often Prometheus collects metrics by default
+global:
+  scrape_interval: 5s          # Collect metrics every 5 seconds (fast feedback for local dev)
+
+scrape_configs:
+  # -------------------------------
+  # Payment Service metrics
+  # -------------------------------
+  - job_name: "payment-service"        # Logical name shown in Prometheus & Grafana
+    metrics_path: /actuator/prometheus # Spring Boot Actuator Prometheus endpoint
+
+    static_configs:
+      - targets:
+          - "host.docker.internal:8082"
+          # Prometheus runs inside Docker
+          # host.docker.internal allows container → host access (Mac/Windows)
+          # Port must match payment-service server.port
+
+  # -------------------------------
+  # Ledger Service metrics
+  # -------------------------------
+  - job_name: "ledger-service"
+    metrics_path: /actuator/prometheus
+
+    static_configs:
+      - targets:
+          - "host.docker.internal:8081"
+          # Same mechanism as payment-service
+          # Change port if ledger-service runs on a different one

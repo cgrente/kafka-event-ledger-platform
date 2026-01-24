@@ -1,0 +1,190 @@
+# Logical project name shown by `docker compose ls`
+name: kafka-event-ledger-platform
+
+services:
+
+  # =========================
+  # Apache Kafka (KRaft mode)
+  # =========================
+  kafka:
+    image: apache/kafka:4.0.0
+    container_name: kelp-kafka
+
+    # Expose Kafka broker to host (Spring Boot runs on host)
+    #
+    # NOTE:
+    # We expose an EXTERNAL listener (29092) for apps running on your Mac.
+    # Containers will use the INTERNAL listener (9092) via Docker DNS (kafka:9092).
+    ports:
+      - "29092:29092"
+
+    environment:
+      # -------------------------
+      # KRaft (no ZooKeeper)
+      # -------------------------
+      # Unique node ID (required by KRaft)
+      KAFKA_NODE_ID: 1
+
+      # Run both broker and controller in a single node (dev only)
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      # Listeners:
+      # - INTERNAL: for other containers (kafka-init, etc.) via kafka:9092
+      # - EXTERNAL: for host applications (Spring Boot) via localhost:29092
+      # - CONTROLLER: internal KRaft quorum
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+
+      # What clients see when connecting (MUST match their network context)
+      # - Containers should see kafka:9092
+      # - Host apps should see localhost:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+
+      # Controller listener name
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+
+      # Map listener names to security protocols
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+
+      # Single-node controller quorum
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+
+      # REQUIRED when multiple listeners are defined
+      # Must match one of the listener names in (advertised) listeners
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # -------------------------
+      # Single-node dev settings
+      # -------------------------
+      # Required because we only have one broker
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      # Faster consumer group startup in dev
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+      # Default number of partitions for auto-created topics
+      KAFKA_NUM_PARTITIONS: 3
+
+    healthcheck:
+      # Simple broker API check (use INTERNAL listener inside the container)
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # =========================
+  # Kafka Topic Bootstrapper
+  # =========================
+  kafka-init:
+    # Reuse the Apache Kafka image to access kafka-topics.sh
+    # This container is NOT a broker and does not stay running
+    image: apache/kafka:4.0.0
+    container_name: kelp-kafka-init
+
+    depends_on:
+      kafka:
+        # Ensure Kafka has started before attempting topic creation
+        # Actual readiness is handled inside the init script
+        condition: service_started
+
+    volumes:
+      # Mount the topic creation script
+      # Keeps Kafka topic definitions version-controlled
+      - ./kafka/create-topics.sh:/create-topics.sh
+
+    # Execute the topic creation script and exit
+    # The script is idempotent (uses --if-not-exists)
+    entrypoint: [ "/bin/bash", "/create-topics.sh" ]
+
+    # One-shot container:
+    # - runs once at startup
+    # - exits successfully
+    # - must NOT restart
+    restart: "no"
+
+  # =========================
+  # PostgreSQL (Ledger DB)
+  # =========================
+  postgres:
+    image: postgres:16
+    container_name: kelp-postgres
+
+    ports:
+      - "5432:5432"
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ledger
+
+    volumes:
+      - kelp_pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # =========================
+  # Jaeger (Tracing)
+  # =========================
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    container_name: kelp-jaeger
+
+    ports:
+      - "16686:16686"   # UI
+      - "4317:4317"     # OTLP gRPC
+      - "4318:4318"     # OTLP HTTP
+
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+
+  # =========================
+  # Prometheus (Metrics)
+  # =========================
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: kelp-prometheus
+
+    ports:
+      - "9090:9090"
+
+    volumes:
+      # Scrapes Spring Boot actuator endpoints
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+    depends_on:
+      - kafka
+      - postgres
+
+  # =========================
+  # Grafana (Dashboards)
+  # =========================
+  grafana:
+    image: grafana/grafana:11.1.4
+    container_name: kelp-grafana
+
+    ports:
+      - "3000:3000"
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+
+    volumes:
+      # Auto-provision Prometheus datasource
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      # Store dashboards in repo (strong signal)
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+
+    depends_on:
+      - prometheus
+
+# =========================
+# Named volumes
+# =========================
+volumes:
+  kelp_pgdata:

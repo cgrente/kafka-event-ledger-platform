@@ -1,0 +1,47 @@
+spring:
+  application:
+    # Logical service identifier.
+    #
+    # Used by:
+    #  - Micrometer metrics (service label)
+    #  - Distributed tracing (Jaeger / OpenTelemetry)
+    #  - Logs & diagnostics
+    name: payment-service
+
+  autoconfigure:
+    exclude:
+      # Disable JDBC auto-configuration.
+      #
+      # WHY:
+      #  - payment-service currently processes commands/events
+      #  - No database is required at startup
+      #  - Prevents Spring Boot from failing due to missing DB config
+      #
+      # WHEN TO REMOVE:
+      #  - When introducing persistence (Postgres, MySQL, etc.)
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expose only operational endpoints.
+        #
+        # health       → liveness / readiness probes
+        # info         → build & service metadata
+        # prometheus   → metrics scraping endpoint
+        #
+        # Keeps the surface area minimal and secure.
+        include: health, info, prometheus
+
+server:
+  # HTTP port for payment-service.
+  #
+  # Must be unique per service in local development.
+  #
+  # Port allocation (local convention):
+  #  - ledger-service   → 8081
+  #  - payment-service  → 8082
+  #
+  # Prometheus and Docker configs must match this value.
+  port: 8082

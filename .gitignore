@@ -1,0 +1,78 @@
+#######################################
+# OS / Editor
+#######################################
+.DS_Store
+Thumbs.db
+
+#######################################
+# IntelliJ IDEA
+#######################################
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+#######################################
+# VS Code (au cas où)
+#######################################
+.vscode/
+
+#######################################
+# Java / Gradle
+#######################################
+.gradle/
+**/build/
+**/out/
+
+# Gradle wrapper cache (keep wrapper itself!)
+!gradle/wrapper/gradle-wrapper.jar
+
+#######################################
+# Spring Boot
+#######################################
+# Local application overrides
+application-local.yml
+application-local.properties
+
+#######################################
+# Logs
+#######################################
+*.log
+logs/
+
+#######################################
+# Docker
+#######################################
+# Local Docker volumes / state
+docker-data/
+docker/.env
+
+#######################################
+# Kafka / Zookeeper / KRaft local data
+#######################################
+# Kafka logs if ever mounted locally
+kafka-logs/
+tmp/kafka-logs/
+
+#######################################
+# Database
+#######################################
+# Local database dumps / volumes
+*.sql
+*.dump
+.pgdata/
+postgres-data/
+
+#######################################
+# Test / Coverage
+#######################################
+coverage/
+*.exec
+
+#######################################
+# Misc
+#######################################
+.env
+.env.local
+.env.*

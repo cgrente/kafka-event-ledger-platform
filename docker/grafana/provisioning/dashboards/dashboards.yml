@@ -1,0 +1,27 @@
+# Grafana provisioning config (Dashboards)
+# This file tells Grafana how to automatically load dashboards at startup.
+# Key idea: dashboards are versioned in git, not created manually in the UI.
+
+apiVersion: 1
+
+providers:
+  - name: "default"            # Logical name of this dashboard provider
+    orgId: 1                   # Grafana organization ID (1 = default org)
+
+    folder: "KELP"             # Dashboards will appear under this folder in Grafana UI
+    # Helps separate project dashboards from others
+
+    type: file                 # Dashboards are loaded from files on disk
+    # (as opposed to API or plugin-based provisioning)
+
+    disableDeletion: false     # If a dashboard file is removed from disk,
+    # Grafana is allowed to delete it from the UI
+
+    editable: true             # Dashboards can be edited in the Grafana UI
+    # (useful for local dev / experimentation)
+
+    options:
+      path: /var/lib/grafana/dashboards
+      # Directory inside the Grafana container where dashboard JSON files live
+      # This path is mounted via docker-compose from:
+      #   ./grafana/dashboards -> /var/lib/grafana/dashboards

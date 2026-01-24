@@ -1,0 +1,57 @@
+/**
+ * Root Gradle build configuration for the Kafka Event Ledger Platform.
+ *
+ * This file defines:
+ *  - Shared build conventions across all services
+ *  - Dependency resolution repositories
+ *  - Java toolchain configuration
+ *  - Test execution standards
+ *
+ * Individual services (payment-service, ledger-service, etc.)
+ * define their own plugins and dependencies in their respective
+ * build.gradle files.
+ */
+
+plugins {
+    // Base Java plugin.
+    // Provides compilation, testing, and JAR packaging tasks.
+    id "java"
+}
+
+allprojects {
+    // Common Maven coordinates for all modules.
+    // Helps keep artifacts consistent across services.
+    group = "com.kafkaledger"
+    version = "0.1.0-SNAPSHOT"
+
+    // Centralized dependency repository.
+    // Ensures all subprojects resolve dependencies from the same source.
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    // Apply the Java plugin to every subproject explicitly.
+    // This avoids relying on implicit inheritance and keeps builds predictable.
+    apply plugin: "java"
+
+    java {
+        toolchain {
+            // Enforce a consistent Java version across all services.
+            //
+            // Using toolchains:
+            //  - Prevents "works on my machine" issues
+            //  - Allows developers to use different local JDKs
+            //  - Ensures CI and local builds behave the same
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    // Standardize test execution across all services.
+    tasks.withType(Test).configureEach {
+        // Use JUnit Platform (JUnit 5).
+        // Required for modern testing features and Spring Boot tests.
+        useJUnitPlatform()
+    }
+}

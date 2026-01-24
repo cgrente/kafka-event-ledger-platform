@@ -1,0 +1,6 @@
+rootProject.name = 'kafka-event-ledger-platform'
+
+include(
+        "services:payment-service",
+        "services:ledger-service"
+)
