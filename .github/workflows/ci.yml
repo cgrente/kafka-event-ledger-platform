@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-test:
-    name: Build & Test (Java 21, Gradle)
+    name: Build & Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -56,7 +56,7 @@ jobs:
             **/build/test-results/test
 
   compose-smoke:
-    name: Docker Compose smoke (Kafka/Postgres/Obs)
+    name: Docker Compose smoke
     runs-on: ubuntu-latest
     timeout-minutes: 12
     needs: build-test
