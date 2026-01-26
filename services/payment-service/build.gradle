@@ -10,7 +10,12 @@ dependencies {
     implementation "org.springframework.kafka:spring-kafka"
     implementation "org.springframework.boot:spring-boot-starter-data-jdbc"
 
+    implementation "io.micrometer:micrometer-registry-prometheus"
+
     runtimeOnly "org.postgresql:postgresql"
+
+    implementation "org.flywaydb:flyway-core:11.20.2"
+    implementation "org.flywaydb:flyway-database-postgresql:11.20.2"
 
     testImplementation "org.springframework.boot:spring-boot-starter-test"
     testImplementation "org.springframework.kafka:spring-kafka-test"

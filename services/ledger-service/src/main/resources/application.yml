@@ -7,18 +7,27 @@ spring:
     #  - Tracing (Jaeger / OpenTelemetry)
     name: ledger-service
 
-  autoconfigure:
-    exclude:
-      # Disable automatic JDBC/DataSource configuration.
-      #
-      # WHY:
-      #  - This service is currently event-driven (Kafka → Ledger)
-      #  - No relational database is required at startup
-      #  - Prevents Spring Boot from failing fast due to missing DB config
-      #
-      # WHEN TO REMOVE:
-      #  - When you introduce a real persistence layer (Postgres, etc.)
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+  flyway:
+    enabled: true
+    schemas: ledger
+    default-schema: ledger
+    locations: classpath:db/migration
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ledger?currentSchema=ledger
+    username: postgres
+    password: postgres
+
+  kafka:
+    bootstrap-servers: localhost:29092
+    consumer:
+      group-id: ledger-service
+      auto-offset-reset: earliest
+      properties:
+        # optional: safer defaults
+        isolation.level: read_committed
+      listener:
+        ack-mode: manual
 
 management:
   endpoints:

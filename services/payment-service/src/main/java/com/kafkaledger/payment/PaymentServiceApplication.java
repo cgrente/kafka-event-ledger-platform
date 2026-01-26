@@ -2,6 +2,7 @@ package com.kafkaledger.payment;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Entry point for the Payment Service.
@@ -25,6 +26,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  *  Everything under `com.kafkaledger.payment` belongs exclusively
  *  to the payment domain and is isolated from other services.
  */
+@EnableScheduling
 @SpringBootApplication
 public class PaymentServiceApplication {
 

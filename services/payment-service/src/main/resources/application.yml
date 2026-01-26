@@ -8,18 +8,19 @@ spring:
     #  - Logs & diagnostics
     name: payment-service
 
-  autoconfigure:
-    exclude:
-      # Disable JDBC auto-configuration.
-      #
-      # WHY:
-      #  - payment-service currently processes commands/events
-      #  - No database is required at startup
-      #  - Prevents Spring Boot from failing due to missing DB config
-      #
-      # WHEN TO REMOVE:
-      #  - When introducing persistence (Postgres, MySQL, etc.)
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ledger?currentSchema=payment
+    username: postgres
+    password: postgres
+
+  kafka:
+    bootstrap-servers: localhost:29092
+
+  flyway:
+    enabled: true
+    schemas: payment
+    default-schema: payment
+    locations: classpath:db/migration
 
 management:
   endpoints:

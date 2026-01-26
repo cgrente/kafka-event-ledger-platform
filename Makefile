@@ -54,3 +54,7 @@ restart:
 	# Clean restart: stop everything, then start fresh
 	$(COMPOSE) down
 	$(COMPOSE) up -d
+
+reset-db:
+	$(COMPOSE) down -v
+	$(COMPOSE) up -d
